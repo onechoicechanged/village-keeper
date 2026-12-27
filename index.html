@@ -1,0 +1,154 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Village Keeper Offline</title><style>
+*{box-sizing:border-box}html,body{min-height:100dvh;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui;background:linear-gradient(#dff3d8,#b9dfae);color:#17324a;font-size:16px}
+header{padding:9px;background:#ffffffdd;display:flex;gap:6px;flex-wrap:wrap;align-items:center;box-shadow:0 2px 14px #0003;position:sticky;top:0;z-index:5}header b{font-size:20px}
+#hud{font-weight:850;background:#17324a;color:#fff;border-radius:999px;padding:8px 12px;flex:1;text-align:center;min-width:220px}
+button{min-height:48px;border:0;border-radius:14px;padding:10px 13px;background:#2e7d6b;color:#fff;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #0003}button:active{transform:translateY(2px);box-shadow:none}button.warn{background:#d84315}button:disabled{opacity:.45}
+.help{margin:0;padding:9px 12px;background:#17324a;color:#fff;font-weight:750;text-align:center}
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;padding:11px;max-width:760px;margin:auto}
+.tile{aspect-ratio:1;background:linear-gradient(#c3e88f,#8bc34a);border:3px solid #558b2f;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(27px,7vw,42px);cursor:pointer;padding:2px;text-align:center;position:relative}.tile.sel{outline:4px solid #ffb300}.tile small{font-size:clamp(9px,2.6vw,13px);font-weight:850;line-height:1.1;background:#ffffffc9;border-radius:8px;padding:2px 4px;margin-top:2px}.badge{position:absolute;top:3px;right:5px;background:#d84315;color:#fff;border-radius:999px;font-size:11px;padding:2px 6px;font-weight:900}
+.panel{max-width:760px;margin:0 auto 18px;background:#fff;border-radius:17px;padding:15px;box-shadow:0 3px 14px #0002}.panel button{margin:4px}.quest{background:#fff8e1;border:2px solid #ffca28;border-radius:13px;padding:10px;margin-top:10px}.log{background:#102a43;color:#e3f2fd;border-radius:13px;padding:11px;white-space:pre-line;max-height:180px;overflow:auto}
+.progress{height:14px;background:#ddd;border-radius:99px;overflow:hidden}.progress div{height:100%;background:#43a047}
+@media(max-width:640px){header b{font-size:18px}#hud{order:3;flex-basis:100%}button{flex:1;padding:9px 7px}.help{font-size:14px}#grid{gap:5px;padding:8px}}
+</style>
+<style id="touch-fix">
+html,body{overscroll-behavior:none}
+body,button,canvas,.tile,.card,#grid,#cards,#nav,.hud,#banner{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button,.tile,.card{cursor:pointer}
+button:active{transform:scale(.96)}
+img{-webkit-user-drag:none}
+</style>
+<style>
+body{display:grid;height:100dvh;overflow:hidden;grid-template-rows:auto auto auto minmax(0,1fr);background:linear-gradient(#ffe9c4,#dff3d8 34%,#a8d89a)}
+#grid{grid-template-columns:repeat(6,minmax(0,1fr));width:min(760px,100vw,56dvh);align-self:start}
+.tile{min-width:0;overflow:hidden;transition:transform .08s;box-shadow:inset 0 -8px 16px rgba(70,120,40,.25)}
+.tile:active{transform:scale(.93)}
+.tile small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile.built{background:radial-gradient(circle at 50% 32%,#fff3b0 0,#cdeea0 42%,#8bc34a 78%);box-shadow:0 0 15px rgba(255,190,60,.65),inset 0 -8px 16px rgba(120,80,20,.22);animation:popIn .25s ease-out}
+.tile.sel{box-shadow:0 0 0 3px #ffb300,0 0 20px rgba(255,190,60,.9)}
+.panel{width:min(760px,100vw);min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;margin:0 auto 8px;box-shadow:0 8px 26px rgba(90,60,10,.28)}
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:34dvh;pointer-events:none;z-index:4;background:linear-gradient(transparent,rgba(255,244,214,.38) 70%,rgba(255,238,200,.55))}
+.floaty{position:fixed;z-index:30;font-weight:950;font-size:21px;color:#2e7d32;text-shadow:0 2px 0 #fff,0 0 14px rgba(255,200,80,.9);pointer-events:none;animation:floatUp 1.15s ease-out forwards}
+@keyframes floatUp{from{opacity:0;transform:translateY(8px) scale(.85)}25%{opacity:1}to{opacity:0;transform:translateY(-56px) scale(1.12)}}
+@keyframes popIn{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media(max-width:640px) and (min-height:501px){
+ header{padding:6px;gap:5px}
+ header b{font-size:17px}
+ button{min-height:42px;font-size:14px;padding:8px 7px}
+ #hud{font-size:13px;padding:6px 9px}
+ .help{font-size:13px;padding:6px 9px}
+ #grid{width:min(100vw,42dvh);padding:8px}
+ .panel{padding:12px}
+}
+@media(max-height:500px){
+ body{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head head" "grid panel"}
+ .help{display:none}
+ header{grid-area:head;padding:4px 6px;gap:4px;flex-wrap:nowrap;position:static}
+ header b{font-size:15px;white-space:nowrap}
+ #hud{order:0;flex:1 1 auto;min-width:0;font-size:12px;padding:4px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ button{flex:0 0 auto;min-height:36px;font-size:13px;padding:6px 9px;border-radius:10px}
+ #grid{grid-area:grid;width:min(54vw,calc(100dvh - 54px));padding:6px;gap:4px}
+ .tile{font-size:clamp(19px,5.5dvh,30px);border-width:2px;border-radius:11px}
+ .tile small{font-size:9px}
+ .badge{font-size:9px;padding:1px 4px}
+ .panel{grid-area:panel;width:auto;margin:6px;padding:10px;font-size:14px}
+ .panel button{min-height:38px}
+}
+</style></head><body>
+<header><b>🏡 Village Keeper Offline</b><span id="hud"></span><button onclick="collect()">Collect</button><button onclick="train()">Train army</button><button onclick="raid()">⚔️ Raid</button><button class="warn" onclick="daily()">Daily</button></header>
+<p class="help">Tap grass to build • Tap building to upgrade • Train army, raid AI villages, grow offline</p>
+<div id="grid"></div><div class="panel" id="panel"></div>
+<script>
+'use strict';
+const B={hall:{icon:'🏰',name:'Town Hall',cost:0,desc:'Village heart. Upgrade to unlock stronger buildings.'},
+farm:{icon:'🌾',name:'Farm',cost:60,desc:'Produces food.'},mine:{icon:'⛏️',name:'Gold Mine',cost:70,desc:'Produces gold.'},
+lumber:{icon:'🪵',name:'Lumber',cost:55,desc:'Produces wood.'},house:{icon:'🏠',name:'House',cost:50,desc:'Taxes + storage.'},
+tower:{icon:'🗼',name:'Defense Tower',cost:90,desc:'Big defense power.'},barracks:{icon:'⚔️',name:'Barracks',cost:100,desc:'Stronger raids + army cap.'},
+wall:{icon:'🧱',name:'Wall',cost:35,desc:'Cheap defense.'},market:{icon:'🏪',name:'Market',cost:120,desc:'Gold + daily bonus.'}};
+let S;try{S=JSON.parse(localStorage.vkSaveV2||localStorage.vkSave||'null')}catch(e){S=null}
+if(!S)S={gold:260,wood:190,food:150,level:1,xp:0,last:Date.now(),daily:'',streak:0,army:12,raids:0,raidWins:0,questsClaimed:[],tiles:Array(36).fill(null)};
+S.army??=12;S.raids??=0;S.raidWins??=0;S.streak??=0;S.questsClaimed??=[];
+if(!S.tiles.some(t=>t&&t.t==='hall')){S.tiles[14]={t:'hall',lv:1};S.tiles[13]={t:'farm',lv:1};S.tiles[15]={t:'mine',lv:1};S.tiles[20]={t:'tower',lv:1};S.tiles[19]={t:'house',lv:1};S.tiles[21]={t:'lumber',lv:1}}
+let sel=null,msg='Build, collect, train, raid. Resources grow while away (max 12h).',raidLog='';
+const count=k=>S.tiles.filter(t=>t&&t.t===k).length;
+const sumLv=k=>S.tiles.reduce((a,t)=>a+(t&&t.t===k?t.lv:0),0);
+const hallLv=()=>Math.max(1,...S.tiles.filter(t=>t&&t.t==='hall').map(t=>t.lv));
+const cap=()=>650+S.level*180+sumLv('house')*90+hallLv()*120;
+const armyCap=()=>18+sumLv('barracks')*14+S.level*3;
+const defense=()=>S.tiles.reduce((a,t)=>a+(t?({tower:42,wall:16,barracks:18,hall:22}[t.t]||5)*t.lv:0),0);
+const attack=()=>S.army*4+sumLv('barracks')*16+S.level*8;
+const power=()=>defense()+attack();
+function save(){S.last=Date.now();localStorage.vkSaveV2=JSON.stringify(S);localStorage.vkSave=JSON.stringify(S)}
+function clampRes(){let c=cap();S.gold=Math.min(c,S.gold);S.wood=Math.min(c,S.wood);S.food=Math.min(c,S.food)}
+function productionPerHour(){return{gold:16*sumLv('mine')+7*sumLv('house')+10*sumLv('market'),wood:15*sumLv('lumber'),food:19*sumLv('farm')}}
+function offline(){let hrs=Math.min(12,Math.max(0,(Date.now()-S.last)/36e5));if(hrs>.08){let p=productionPerHour();
+ let g=Math.floor(p.gold*hrs),w=Math.floor(p.wood*hrs),f=Math.floor(p.food*hrs);S.gold+=g;S.wood+=w;S.food+=f;clampRes();
+ msg=`Welcome back! Offline (${hrs.toFixed(1)}h): +🪙${g} +🪵${w} +🌾${f}. Storage cap ${cap()}.`}}
+const QUESTS=[
+{id:'build6',text:'Own 6 buildings',test:()=>S.tiles.filter(Boolean).length>=6,reward:[80,40,40]},
+{id:'power180',text:'Reach Power 180',test:()=>power()>=180,reward:[120,60,60]},
+{id:'raid3',text:'Win 3 raids',test:()=>S.raidWins>=3,reward:[180,80,80]},
+{id:'level3',text:'Reach Village Lv3',test:()=>S.level>=3,reward:[220,120,120]},
+{id:'hall2',text:'Upgrade Town Hall to Lv2',test:()=>hallLv()>=2,reward:[260,160,100]},
+{id:'power450',text:'Reach Power 450',test:()=>power()>=450,reward:[420,220,220]}];
+function gain(n){S.xp+=n;while(S.xp>=S.level*110){S.xp-=S.level*110;S.level++;S.gold+=110;S.wood+=50;msg+=` 🎉 Village Lv${S.level}! +🪙110 +🪵50`}clampRes()}
+function render(){clampRes();document.getElementById('hud').textContent=`Lv${S.level} XP${S.xp}/${S.level*110} • 🪙${S.gold}/${cap()} 🪵${S.wood} 🌾${S.food} • ⚔️${S.army}/${armyCap()} Power ${power()}`;
+ document.getElementById('grid').innerHTML=S.tiles.map((t,i)=>`<div class="tile ${t?'built':''} ${i===sel?'sel':''}" onpointerdown="tap(${i})">${t?`<span class="badge">Lv${t.lv}</span>${B[t.t].icon}<small>${B[t.t].name}</small>`:'<small>＋ build</small>'}</div>`).join('');
+ let p=productionPerHour(),html=`<b>${msg}</b><p>Production/hour: 🪙${p.gold} 🪵${p.wood} 🌾${p.food} • Defense ${defense()} • Attack ${attack()} • Raids won ${S.raidWins}/${S.raids}</p>
+ <div class="progress"><div style="width:${Math.min(100,S.xp/(S.level*110)*100)}%"></div></div>`;
+ if(sel!==null&&S.tiles[sel]){let t=S.tiles[sel],g=Math.round(45*Math.pow(t.lv,1.45)),w=Math.round(32*Math.pow(t.lv,1.35)),f=t.t==='hall'?Math.round(35*t.lv):0;
+  html+=`<h3>${B[t.t].icon} ${B[t.t].name} Lv${t.lv}</h3><p>${B[t.t].desc}</p><button onclick="upgrade()">Upgrade 🪙${g} 🪵${w}${f?' 🌾'+f:''}</button>`;
+  if(t.t!=='hall')html+=`<button class="warn" onclick="demolish()">Demolish (+🪙${Math.floor(B[t.t].cost/3)})</button>`}
+ else if(sel!==null){html+='<h3>Build here</h3>'+Object.keys(B).filter(k=>k!=='hall').map(k=>{
+   let locked=(k==='market'&&hallLv()<2)||(k==='barracks'&&S.level<2);
+   return`<button ${locked||S.gold<B[k].cost?'disabled':''} onclick="build('${k}')">${B[k].icon} ${B[k].name} 🪙${B[k].cost}${locked?' 🔒':''}</button>`}).join('')+
+   '<p>🔒 Market needs Town Hall Lv2. Barracks needs Village Lv2.</p>'}
+ html+='<div class="quest"><b>🎯 Quests</b>'+QUESTS.map(q=>{let done=q.test(),claimed=S.questsClaimed.includes(q.id);
+  return`<p>${claimed?'✅':done?'🎁':'⬜'} ${q.text} — reward 🪙${q.reward[0]} 🪵${q.reward[1]} 🌾${q.reward[2]} ${done&&!claimed?`<button onclick="claimQuest('${q.id}')">Claim</button>`:''}</p>`}).join('')+'</div>';
+ if(raidLog)html+=`<h3>⚔️ Last raid</h3><div class="log">${raidLog}</div>`;
+ html+='<p><button onclick="resetSave()">Reset village</button></p>';
+ let _pn=document.getElementById('panel'),_ps=_pn.scrollTop;_pn.innerHTML=html;_pn.scrollTop=_ps;save()}
+function floaty(txt){try{let d=document.createElement('div');d.className='floaty';d.textContent=txt;d.style.left=(38+Math.random()*24)+'vw';d.style.top='34dvh';document.body.appendChild(d);setTimeout(()=>d.remove(),1200)}catch(e){}}
+function tap(i){sel=i;render()}
+function build(k){if(sel===null||S.tiles[sel])return;let c=B[k].cost;if(S.gold<c){msg='Not enough gold — collect, raid, or daily.'}
+ else{S.gold-=c;S.tiles[sel]={t:k,lv:1};gain(16);msg=`${B[k].name} built! +16 XP`;floaty(B[k].icon+' Built!')}render()}
+function upgrade(){let t=S.tiles[sel];if(!t)return;let g=Math.round(45*Math.pow(t.lv,1.45)),w=Math.round(32*Math.pow(t.lv,1.35)),f=t.t==='hall'?Math.round(35*t.lv):0;
+ if(S.gold<g||S.wood<w||S.food<f)msg=`Need 🪙${g} 🪵${w}${f?' 🌾'+f:''}. Collect/raid first.`;
+ else{S.gold-=g;S.wood-=w;S.food-=f;t.lv++;gain(22);msg=`${B[t.t].name} upgraded to Lv${t.lv}!`;floaty('⬆️ Lv'+t.lv)}render()}
+function demolish(){let t=S.tiles[sel];if(!t||t.t==='hall')return;S.gold+=Math.floor(B[t.t].cost/3);S.tiles[sel]=null;msg='Demolished. Tile free.';render()}
+function collect(){let p=productionPerHour();let g=Math.max(12,Math.round(p.gold*.55)),w=Math.max(8,Math.round(p.wood*.55)),f=Math.max(10,Math.round(p.food*.55));
+ S.gold+=g;S.wood+=w;S.food+=f;gain(6);msg=`Collected 🪙${g} 🪵${w} 🌾${f}`;floaty('+🪙'+g+' +🪵'+w+' +🌾'+f);render()}
+function train(){let room=armyCap()-S.army;if(room<=0){msg='Army full. Build/upgrade Barracks.';render();return}
+ let n=Math.min(room,6+sumLv('barracks')*2),cost=n*7;if(S.food<cost){msg=`Training ${n} needs 🌾${cost}. Collect farm food.`}
+ else{S.food-=cost;S.army+=n;gain(8);msg=`Trained ${n} troops for 🌾${cost}. Army ${S.army}/${armyCap()}`}render()}
+function raid(){if(S.army<5){msg='Train at least 5 troops before raiding.';render();return}
+ S.raids++;let tier=1+Math.floor(S.raidWins/2),enemyDef=55+tier*38+Math.random()*55,enemyAtk=35+tier*24+Math.random()*40;
+ let myAtk=attack()*(.88+Math.random()*.28),myDef=defense()*(.9+Math.random()*.2);
+ let rounds=[],enemyHp=enemyDef,myHp=90+defense()*.45;
+ for(let r=1;r<=5&&enemyHp>0&&myHp>0;r++){let hit=myAtk/3.2*(.8+Math.random()*.45);enemyHp-=hit;
+  let back=enemyAtk/3.4*(.8+Math.random()*.45);myHp-=back;
+  rounds.push(`Round ${r}: your army hits ${hit.toFixed(0)} (enemy wall ${Math.max(0,enemyHp).toFixed(0)}), enemy hits ${back.toFixed(0)} (your force ${Math.max(0,myHp).toFixed(0)})`)}
+ let win=enemyHp<=0||myHp>enemyHp;let losses=win?Math.floor(2+Math.random()*5):Math.floor(5+Math.random()*8);
+ S.army=Math.max(0,S.army-losses);
+ if(win){S.raidWins++;let loot=Math.round(95+tier*42+Math.random()*55),food=Math.round(35+tier*14);
+  S.gold+=loot;S.food+=food;gain(32);msg=`Raid won vs Tier ${tier} village! Loot 🪙${loot} 🌾${food}, lost ${losses} troops.`;
+  rounds.push(`🏆 Victory! Loot 🪙${loot} 🌾${food}`);floaty('🏆 +🪙'+loot)}
+ else{S.food=Math.max(0,S.food-25);gain(10);msg=`Raid lost vs Tier ${tier}. Lost ${losses} troops. Train more, upgrade Barracks.`;
+  rounds.push('💥 Defeat. Enemy village held.')}
+ raidLog=rounds.join('\n');render()}
+function daily(){let today=new Date().toDateString();if(S.daily===today){msg='Daily already claimed. Come back tomorrow.'}
+ else{let yesterday=new Date(Date.now()-864e5).toDateString();S.streak=S.daily===yesterday?S.streak+1:1;S.daily=today;
+  let bonus=Math.min(5,S.streak)*20;S.gold+=120+bonus+sumLv('market')*25;S.wood+=65;S.food+=65;gain(12);
+  msg=`Daily Day ${S.streak}: 🪙${120+bonus+sumLv('market')*25} 🪵65 🌾65`}render()}
+function claimQuest(id){let q=QUESTS.find(x=>x.id===id);if(!q||!q.test()||S.questsClaimed.includes(id))return;
+ S.questsClaimed.push(id);S.gold+=q.reward[0];S.wood+=q.reward[1];S.food+=q.reward[2];gain(18);msg=`Quest claimed: ${q.text}`;render()}
+function resetSave(){if(confirm('Reset village? This deletes local progress.')){localStorage.removeItem('vkSave');localStorage.removeItem('vkSaveV2');location.reload()}}
+offline();render();
+setInterval(()=>{let p=productionPerHour();S.gold+=p.gold/60;S.wood+=p.wood/60;S.food+=p.food/60;
+ S.gold=Math.floor(S.gold);S.wood=Math.floor(S.wood);S.food=Math.floor(S.food);render()},60000);
+</script>
+<script>
+['contextmenu','selectstart','dragstart','gesturestart'].forEach(function(ev){addEventListener(ev,function(e){e.preventDefault()},{passive:false})});
+addEventListener('dblclick',function(e){e.preventDefault()},{passive:false});
+var _lastTap=0;addEventListener('touchend',function(e){var n=Date.now();if(n-_lastTap<350&&e.target.closest&&e.target.closest('canvas,.tile,.card'))e.preventDefault();_lastTap=n},{passive:false});
+</script>
+</body></html>
